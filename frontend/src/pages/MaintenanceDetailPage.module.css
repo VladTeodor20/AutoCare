@@ -32,6 +32,28 @@
   overflow-wrap: anywhere;
 }
 
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.cancel {
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cancel:hover {
+  background: var(--accent-soft);
+}
+
 @media (max-width: 450px) {
   .fields {
     grid-template-columns: 1fr;

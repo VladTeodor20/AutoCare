@@ -23,6 +23,10 @@ export function fetchMaintenanceTask(id) {
   return request(`/maintenanceTasks/${id}`);
 }
 
+export function fetchCategorii() {
+  return request("/categorii");
+}
+
 export function createMaintenanceTask(task) {
   return request("/maintenanceTasks", {
     method: "POST",

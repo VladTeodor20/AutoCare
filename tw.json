@@ -4,6 +4,7 @@
   "done": "completed",
   "sample": {
     "description": "Intervenție de test",
-    "category": "Filtre"
-  }
+    "category_id": 4
+  },
+  "categories": "categorii"
 }

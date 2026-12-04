@@ -1,99 +1,108 @@
 import { Router } from "express";
+import { pool } from "../db.js";
 import { parseId, valideazaInterventie } from "../validation.js";
 
 const router = Router();
+const DEMO_USER_ID = 1;
 
-let maintenanceTasks = [
-  {
-    id: 1,
-    title: "Schimb ulei motor",
-    description: "Înlocuirea uleiului și a filtrului de ulei",
-    category: "Motor",
-    completed: false,
-  },
-  {
-    id: 2,
-    title: "Verificare frâne",
-    description: "Verificarea plăcuțelor și discurilor de frână",
-    category: "Frâne",
-    completed: true,
-  },
-  {
-    id: 3,
-    title: "Verificare anvelope",
-    description: "Verificarea presiunii și a uzurii anvelopelor",
-    category: "Anvelope",
-    completed: false,
-  },
-  {
-    id: 4,
-    title: "Schimb filtru aer",
-    description: "Înlocuirea filtrului de aer al motorului",
-    category: "Filtre",
-    completed: false,
-  },
-  {
-    id: 5,
-    title: "Verificare baterie",
-    description: "Verificarea stării bateriei și a încărcării",
-    category: "Electric",
-    completed: true,
-  },
-];
-let nextId = 6;
+const SELECT_TASK = `
+  SELECT t.id, t.title, t.description, t.completed, t.categorie_id,
+         c.nume AS category, t.created_at
+  FROM maintenance_tasks t
+  LEFT JOIN categorii c ON c.id = t.categorie_id
+`;
 
-function gasesteIndex(req, res) {
+function mapTask(row) {
+  return { ...row, completed: Boolean(row.completed) };
+}
+
+async function getTask(id, userId) {
+  const [rows] = await pool.query(
+    `${SELECT_TASK} WHERE t.id = ? AND t.user_id = ?`,
+    [id, userId],
+  );
+  return rows.length ? mapTask(rows[0]) : null;
+}
+
+async function loadTask(req, res) {
   const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ error: "Id invalid" });
-    return -1;
+    return null;
   }
 
-  const index = maintenanceTasks.findIndex((task) => task.id === id);
-  if (index === -1) {
+  const task = await getTask(id, DEMO_USER_ID);
+  if (!task) {
     res.status(404).json({ error: "Intervenția nu există" });
+    return null;
   }
-  return index;
+  return task;
 }
 
-router.get("/", (req, res) => {
-  res.json(maintenanceTasks);
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_TASK} WHERE t.user_id = ? ORDER BY t.completed ASC, t.created_at DESC, t.id DESC`,
+    [DEMO_USER_ID],
+  );
+  res.json(rows.map(mapTask));
 });
 
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(maintenanceTasks[index]);
+router.get("/:id", async (req, res) => {
+  const task = await loadTask(req, res);
+  if (task) res.json(task);
 });
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaInterventie(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
 
-  const task = { id: nextId++, ...date };
-  maintenanceTasks.push(task);
-  res.status(201).json(task);
+  const [result] = await pool.query(
+    `INSERT INTO maintenance_tasks
+      (user_id, categorie_id, title, description, completed)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      DEMO_USER_ID,
+      date.categorie_id,
+      date.title,
+      date.description,
+      date.completed,
+    ],
+  );
+  res.status(201).json(await getTask(result.insertId, DEMO_USER_ID));
 });
 
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.patch("/:id", async (req, res) => {
+  const task = await loadTask(req, res);
+  if (!task) return;
 
   const { erori, date } = valideazaInterventie(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
 
-  maintenanceTasks[index] = { ...maintenanceTasks[index], ...date };
-  res.json(maintenanceTasks[index]);
+  const coloane = Object.keys(date);
+  if (coloane.length === 0) {
+    return res.status(400).json({ error: "Nimic de actualizat" });
+  }
+
+  const set = coloane.map((col) => `${col} = ?`).join(", ");
+  await pool.query(
+    `UPDATE maintenance_tasks SET ${set} WHERE id = ? AND user_id = ?`,
+    [...coloane.map((col) => date[col]), task.id, DEMO_USER_ID],
+  );
+  res.json(await getTask(task.id, DEMO_USER_ID));
 });
 
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  maintenanceTasks.splice(index, 1);
+router.delete("/:id", async (req, res) => {
+  const task = await loadTask(req, res);
+  if (!task) return;
+
+  await pool.query(
+    "DELETE FROM maintenance_tasks WHERE id = ? AND user_id = ?",
+    [task.id, DEMO_USER_ID],
+  );
   res.status(204).end();
 });
 

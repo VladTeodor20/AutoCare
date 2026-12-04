@@ -133,6 +133,24 @@ npm run lint
 npm run build
 ```
 
+## Etapa 10: MariaDB și CRUD complet
+
+Frontendul comunică acum cu backendul Express conectat la MariaDB.
+`src/api.js` include funcția `fetchCategorii`, iar formularul primește lista
+categoriilor și poate fi folosit atât pentru adăugare, cât și pentru editare.
+Pagina de detalii permite modificarea, bifarea și ștergerea confirmată.
+
+| ID | Cerință | Verificare |
+|---|---|---|
+| S10-R1 | Schema MariaDB conține trei tabele și chei străine | Verifică `../database/schema.sql` |
+| S10-R2 | Datele persistă după repornirea serverului și containerului | Repornește Docker și Express |
+| S10-R3 | Numele categoriei este afișat din JOIN | Verifică lista și detaliul |
+| S10-R4 | Adăugarea, modificarea, bifarea și ștergerea funcționează | Testează din interfață |
+| S10-R5 | Interogările nu sunt construite din valori client | Inspectează rutele backendului |
+| S10-R6 | `.env` nu este inclus în Git | Verifică `.gitignore` |
+| S10-R7 | Docker Compose pornește și resetează baza | Rulează `docker compose up -d` și `down -v` |
+| S10-R8 | README și jurnalul Etapei 10 sunt complete | Consultă `../README.md` și `../ai-log/etapa-10.md` |
+
 ## Etapa 9: backend propriu cu Express
 
 Backend-ul înlocuiește `json-server` și expune resursa

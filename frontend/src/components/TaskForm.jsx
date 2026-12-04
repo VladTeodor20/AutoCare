@@ -1,19 +1,33 @@
 import { useState } from "react";
-import { CATEGORII } from "../constants.js";
 import styles from "./TaskForm.module.css";
-const TITLU_MAX = 100;
 
-export default function TaskForm({ onAdd }) {
-  const [titlu, setTitlu] = useState("");
-  const [descriere, setDescriere] = useState("");
-  const [categorie, setCategorie] = useState(CATEGORII[0]);
+const TITLU_MAX = 100;
+const GOL = {
+  title: "",
+  description: "",
+  categorie_id: null,
+  completed: false,
+};
+
+export default function TaskForm({
+  categorii = [],
+  initial = GOL,
+  onSubmit,
+  submitLabel = "Adaugă intervenția",
+  resetDupaSalvare = true,
+  arataStatus = false,
+}) {
+  const [titlu, setTitlu] = useState(initial.title || "");
+  const [descriere, setDescriere] = useState(initial.description || "");
+  const [categorieId, setCategorieId] = useState(initial.categorie_id ?? null);
+  const [efectuata, setEfectuata] = useState(Boolean(initial.completed));
   const [eroare, setEroare] = useState("");
   const [trimite, setTrimite] = useState(false);
 
   function valideaza() {
-    const titluCuratat = titlu.trim();
-    if (titluCuratat === "") return "Titlul este obligatoriu.";
-    if (titluCuratat.length > TITLU_MAX) {
+    const text = titlu.trim();
+    if (text === "") return "Titlul este obligatoriu.";
+    if (text.length > TITLU_MAX) {
       return `Titlul poate avea maximum ${TITLU_MAX} de caractere.`;
     }
     return "";
@@ -30,15 +44,18 @@ export default function TaskForm({ onAdd }) {
     setEroare("");
     setTrimite(true);
     try {
-      await onAdd({
+      await onSubmit({
         title: titlu.trim(),
         description: descriere.trim(),
-        category: categorie,
-        completed: false,
+        categorie_id: categorieId,
+        completed: efectuata,
       });
-      setTitlu("");
-      setDescriere("");
-      setCategorie(CATEGORII[0]);
+      if (resetDupaSalvare) {
+        setTitlu(GOL.title);
+        setDescriere(GOL.description);
+        setCategorieId(GOL.categorie_id);
+        setEfectuata(GOL.completed);
+      }
     } catch (err) {
       setEroare(err instanceof Error ? err.message : "Intervenția nu a putut fi salvată.");
     } finally {
@@ -58,7 +75,6 @@ export default function TaskForm({ onAdd }) {
         placeholder="Ex: Schimb ulei motor"
         maxLength={TITLU_MAX}
         aria-invalid={Boolean(eroare)}
-        aria-describedby={eroare ? "form-error" : undefined}
         disabled={trimite}
         data-testid="form-title"
       />
@@ -75,21 +91,37 @@ export default function TaskForm({ onAdd }) {
         data-testid="form-description"
       />
 
-      <label className={styles.label} htmlFor="form-category">Categorie</label>
+      <label className={styles.label} htmlFor="form-categorie_id">Categorie</label>
       <select
         className={styles.input}
-        id="form-category"
-        value={categorie}
-        onChange={(event) => setCategorie(event.target.value)}
+        id="form-categorie_id"
+        value={categorieId ?? ""}
+        onChange={(event) =>
+          setCategorieId(event.target.value === "" ? null : Number(event.target.value))
+        }
         disabled={trimite}
-        data-testid="form-category"
+        data-testid="form-categorie_id"
       >
-        {CATEGORII.map((categorieDisponibila) => (
-          <option key={categorieDisponibila} value={categorieDisponibila}>
-            {categorieDisponibila}
+        <option value="">Fără categorie</option>
+        {categorii.map((categorie) => (
+          <option key={categorie.id} value={categorie.id}>
+            {categorie.nume}
           </option>
         ))}
       </select>
+
+      {arataStatus && (
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={efectuata}
+            onChange={(event) => setEfectuata(event.target.checked)}
+            disabled={trimite}
+            data-testid="form-completed"
+          />
+          Efectuată
+        </label>
+      )}
 
       {eroare && (
         <p className="error" id="form-error" role="alert" data-testid="form-error">
@@ -97,7 +129,7 @@ export default function TaskForm({ onAdd }) {
         </p>
       )}
       <button className={styles.submitButton} type="submit" disabled={trimite} data-testid="form-submit">
-        {trimite ? "Se salvează..." : "Adaugă intervenția"}
+        {trimite ? "Se salvează..." : submitLabel}
       </button>
     </form>
   );

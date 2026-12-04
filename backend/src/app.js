@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import maintenanceTasksRouter from "./routes/maintenanceTasks.js";
+import categoriiRouter from "./routes/categorii.js";
 
 const app = express();
 
@@ -16,12 +17,16 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/maintenanceTasks", maintenanceTasksRouter);
+app.use("/categorii", categoriiRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Ruta nu există" });
 });
 
 app.use((err, req, res, next) => {
+  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+    return res.status(400).json({ error: "Categoria nu există" });
+  }
   console.error(err);
   const status = err.status || 500;
   res

@@ -22,11 +22,19 @@ Datele sunt păstrate în memorie și se resetează la repornire.
 
 ## How to run
 
+Pornește baza de date din rădăcină:
+
+```sh
+cp .env.example .env
+docker compose up -d
+```
+
 Terminalul 1:
 
 ```sh
 cd backend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
@@ -46,7 +54,8 @@ Frontendul rulează în mod implicit pe `http://localhost:5173`.
 
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full persistence
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ## Etapa 9 — verificare
 
@@ -65,4 +74,36 @@ Frontendul rulează în mod implicit pe `http://localhost:5173`.
 cd frontend
 npm run lint
 npm run build
+```
+
+## Stage 10: MariaDB and full CRUD
+
+MariaDB rulează în Docker și păstrează datele într-un volum. Schema conține
+tabelele `users`, `categorii` și `maintenance_tasks`, chei primare și chei
+străine. Backendul folosește un pool `mysql2`, interogări parametrizate și
+un `LEFT JOIN` pentru a include numele categoriei.
+
+Lista și pagina de detalii pot adăuga, modifica, bifa și șterge
+intervenții. Formularul foloseste categoriile primite de la
+`GET /categorii`, iar modificarea se salvează prin `PATCH`.
+
+| ID | Requirement | Where | How to check |
+|---|---|---|---|
+| S10-R1 | Three tables with primary and foreign keys | `database/schema.sql` | Inspectează tabelele și `information_schema` |
+| S10-R2 | Data survives server and container restart | `docker-compose.yml` | Adaugă date, repornește, reîncarcă |
+| S10-R3 | List shows category via JOIN | `backend/src/routes/maintenanceTasks.js` | Verifică câmpul `category` |
+| S10-R4 | Add, edit, toggle and delete from UI | `frontend/src/pages/MaintenanceDetailPage.jsx` | Testează fiecare operație |
+| S10-R5 | No SQL built from client values | `backend/src/routes/maintenanceTasks.js` | Interogările folosesc `?` și valori separat |
+| S10-R6 | `.env` is ignored and app user is not root | `.gitignore`, `backend/.env.example` | Verifică lista Git |
+| S10-R7 | Compose starts and reset works | `docker-compose.yml` | Folosește `up -d` și `down -v` |
+| S10-R8 | README and AI log document Stage 10 | `ai-log/etapa-10.md` | Citește documentația |
+
+Comenzi utile:
+
+```sh
+docker compose ps
+docker compose logs -f db
+docker compose down
+docker compose down -v
+docker compose up -d
 ```

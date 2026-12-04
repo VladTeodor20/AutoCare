@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   createMaintenanceTask,
   deleteMaintenanceTask,
+  fetchCategorii,
   fetchMaintenanceTasks,
   updateMaintenanceTask,
 } from "../api.js";
@@ -15,12 +16,14 @@ function adapteazaMentenanta(task) {
     titlu: task.title,
     descriere: task.description,
     categorie: task.category,
+    categorie_id: task.categorie_id,
     efectuata: task.completed,
   };
 }
 
 export default function TasksPage() {
   const [mentenante, setMentenante] = useState([]);
+  const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -31,10 +34,14 @@ export default function TasksPage() {
 
     async function loadMaintenanceTasks() {
       try {
-        const data = await fetchMaintenanceTasks();
+        const [data, dateCategorii] = await Promise.all([
+          fetchMaintenanceTasks(),
+          fetchCategorii(),
+        ]);
 
         if (!ignore) {
           setMentenante(data.map(adapteazaMentenanta));
+          setCategorii(dateCategorii);
           setLoaded(true);
           setLoadError(false);
         }
@@ -59,7 +66,7 @@ export default function TasksPage() {
 
   async function handleAdd(task) {
     const savedTask = await createMaintenanceTask(task);
-    setMentenante((prev) => [...prev, adapteazaMentenanta(savedTask)]);
+    setMentenante((prev) => [adapteazaMentenanta(savedTask), ...prev]);
     setLoaded(true);
     setLoadError(false);
     setError("");
@@ -100,7 +107,7 @@ export default function TasksPage() {
     <div className={styles.grid}>
       <section className="panel">
         <h2>Adaugă o intervenție</h2>
-        <TaskForm onAdd={handleAdd} />
+        <TaskForm categorii={categorii} onSubmit={handleAdd} />
       </section>
       <section className="panel">
         <h2>Intervențiile mele</h2>

@@ -1,5 +1,3 @@
-export const CATEGORII = ["Motor", "Frâne", "Anvelope", "Filtre", "Electric"];
-
 const TITLU_MAX = 100;
 const DESCRIERE_MAX = 1000;
 
@@ -32,12 +30,12 @@ export function valideazaInterventie(body, { partial = false } = {}) {
     }
   }
 
-  if (!partial || body.category !== undefined) {
-    const categorie = body.category ?? "Motor";
-    if (!CATEGORII.includes(categorie)) {
-      erori.push(`category trebuie să fie una din: ${CATEGORII.join(", ")}`);
+  if (!partial || body.categorie_id !== undefined) {
+    const categorieId = body.categorie_id ?? null;
+    if (categorieId !== null && (!Number.isInteger(categorieId) || categorieId <= 0)) {
+      erori.push("categorie_id trebuie să fie un id valid sau null");
     } else {
-      date.category = categorie;
+      date.categorie_id = categorieId;
     }
   }
 
