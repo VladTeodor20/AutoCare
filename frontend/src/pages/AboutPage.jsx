@@ -8,7 +8,7 @@ export default function AboutPage() {
       </p>
       <p>
         Intervențiile sunt încărcate și salvate printr-un API REST local.
-        Aplicația folosește React, Vite, React Router și json-server.
+        Aplicația folosește React, Vite, React Router și un backend Express.
       </p>
     </section>
   );

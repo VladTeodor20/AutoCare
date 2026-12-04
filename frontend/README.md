@@ -13,17 +13,19 @@ este păstrat în `../mockup/`.
 - `src/api.js` centralizează cererile HTTP, inclusiv încărcarea unui singur
   element la `/maintenanceTasks/:id`.
 - `src/index.css` păstrează variabilele și clasele comune.
-- `db.json` conține cinci intervenții de test, cu categorii și stări diferite.
+- Datele Etapei 9 sunt păstrate în memorie în backend; se resetază la repornire.
 - `tw.json` păstrează configurația folosită de verificarea automată.
 
 ## Rulare locală
 
-Pornește comenzile în două terminale, ambele din directorul `frontend/`.
+Pornește comenzile în două terminale.
 
-Terminalul 1 — API-ul mock:
+Terminalul 1 — backend Express:
 
 ```sh
-npm run api
+cd backend
+npm install
+npm run dev
 ```
 
 API-ul expune lista la <http://localhost:3001/maintenanceTasks>.
@@ -31,6 +33,8 @@ API-ul expune lista la <http://localhost:3001/maintenanceTasks>.
 Terminalul 2 — aplicația React:
 
 ```sh
+cd frontend
+npm install
 npm run dev
 ```
 
@@ -44,6 +48,7 @@ valoarea implicită este `http://localhost:3001`.
 - [x] Etapa 6: încărcarea datelor dintr-un API mock
 - [x] Etapa 7: formular, validare și operații persistente
 - [x] Etapa 8: rutare, pagină de detaliu și stiluri modulare
+- [x] Etapa 9: backend propriu Express și eliminarea json-server
 
 ## Etapa 6: date de la un API mock
 
@@ -126,4 +131,52 @@ Verificări de proiect:
 ```sh
 npm run lint
 npm run build
+```
+
+## Etapa 9: backend propriu cu Express
+
+Backend-ul înlocuiește `json-server` și expune resursa
+`maintenanceTasks` pe portul `3001`. Datele sunt păstrate momentan în memorie
+în `backend/src/routes/maintenanceTasks.js` și se resetează la repornire.
+
+Serverul oferă:
+
+- `GET /maintenanceTasks` și `GET /maintenanceTasks/:id`;
+- `POST /maintenanceTasks`;
+- `PATCH /maintenanceTasks/:id`;
+- `DELETE /maintenanceTasks/:id`;
+- `GET /health`;
+- validare pe server pentru `title`, `description`, `category` și `completed`;
+- răspunsuri `400`, `404`, `204` și `500` conform contractului API.
+
+Valorile fixe sunt sincronizate cu `frontend/src/constants.js`; câmpurile
+necunoscute sunt ignorate. CORS permite implicit originea Vite
+`http://localhost:5173` și poate fi configurat prin `CORS_ORIGIN`.
+
+| ID | Cerință | Unde se verifică |
+|---|---|---|
+| S9-R1 | Backend-ul pornește pe portul 3001 | `backend/package.json`, `backend/src/server.js` |
+| S9-R2 | Cele cinci rute REST răspund cu codurile corecte | `backend/src/routes/maintenanceTasks.js` |
+| S9-R3 | Datele invalide returnează 400 cu `{ "error": "..." }` | `backend/src/validation.js` |
+| S9-R4 | Frontendul funcționează fără json-server | `frontend/src/api.js`, `frontend/package.json` |
+| S9-R5 | Răspunsurile permit cereri din originile Vite | `backend/src/app.js` |
+| S9-R6 | README-ul și jurnalul Etapei 9 sunt complete | `../README.md`, `../ai-log/etapa-09.md` |
+
+## Verificare cu curl
+
+Într-un terminal pornește backend-ul, iar în altul testează rutele:
+
+```sh
+curl -i http://localhost:3001/health
+curl -i http://localhost:3001/maintenanceTasks
+curl -i -X POST http://localhost:3001/maintenanceTasks \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Intervenție de test","description":"Intervenție de test","category":"Filtre","completed":false}'
+curl -i -X PATCH http://localhost:3001/maintenanceTasks/1 \
+  -H "Content-Type: application/json" \
+  -d '{"completed":true}'
+curl -i -X DELETE http://localhost:3001/maintenanceTasks/1
+curl -i -X POST http://localhost:3001/maintenanceTasks \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```

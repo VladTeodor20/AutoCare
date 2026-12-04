@@ -115,7 +115,7 @@ export default function TasksPage() {
         {error && (
           <p className="error" role="alert" data-testid="error">
             {loadError ? "Nu s-au putut încărca intervențiile" : "Nu s-a putut actualiza lista"}: {error}.
-            {" "}Verifică dacă API-ul rulează cu <code>npm run api</code>.
+            {" "}Pornește backend-ul din <code>backend/</code> cu <code>npm run dev</code>.
           </p>
         )}
         {loaded && (
