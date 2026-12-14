@@ -55,7 +55,8 @@ Frontendul rulează în mod implicit pe `http://localhost:5173`.
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 ## Etapa 9 — verificare
 
@@ -106,4 +107,45 @@ docker compose logs -f db
 docker compose down
 docker compose down -v
 docker compose up -d
+```
+
+## Stage 11: authentication with JWT
+
+The API supports account registration and login with bcrypt-hashed passwords
+and signed JWTs. The `maintenanceTasks` routes require a valid Bearer token,
+and every list/read/create/update/delete operation scopes data to the user ID
+from that token. The frontend provides registration, login, protected routes,
+session restoration after refresh, and logout.
+
+Set a private `JWT_SECRET` of at least 32 characters in `backend/.env`; never
+use the public example value from `backend/.env.example`. The database init
+scripts create five AutoCare demo accounts with distinct maintenance records.
+Their passwords are distributed separately rather than committed to the repo.
+For an existing Docker volume, apply the account seed without deleting the
+volume:
+
+```sh
+docker compose up -d
+docker compose exec db mariadb -u autocare -p autocare
+# At the MariaDB prompt, enter the database password from .env, then run:
+SOURCE /docker-entrypoint-initdb.d/02-seed-auth.sql;
+```
+
+| ID | Requirement | Where | How to check |
+|---|---|---|---|
+| S11-R1 | Registration stores only a bcrypt hash | `backend/src/routes/auth.js`, `database/seed-auth.sql` | Register, then inspect `users.parola_hash` |
+| S11-R2 | Invalid login returns the same 401 message | `backend/src/routes/auth.js` | Try a wrong password and an unknown email |
+| S11-R3 | Maintenance routes reject missing/invalid tokens | `backend/src/app.js`, `backend/src/middleware/auth.js` | Request `/maintenanceTasks` without a token |
+| S11-R4 | Each user sees only their own maintenance records | `backend/src/routes/maintenanceTasks.js` | Log in with two different demo accounts |
+| S11-R5 | Other users' records return 404 on read/update/delete | `backend/src/routes/maintenanceTasks.js` | Try another user's record ID |
+| S11-R6 | User ID comes only from the verified token | `backend/src/routes/maintenanceTasks.js` | Search for `DEMO_USER_ID` and client-supplied `user_id` |
+| S11-R7 | Refresh restores a session; logout clears it | `frontend/src/auth/AuthContext.jsx`, `frontend/src/components/Layout.jsx` | Refresh after login, then log out |
+| S11-R8 | Stage 11 implementation and AI log are documented | `README.md`, `ai-log/etapa-11.md` | Read the section and journal |
+
+Frontend checks:
+
+```sh
+cd frontend
+npm run lint
+npm run build
 ```

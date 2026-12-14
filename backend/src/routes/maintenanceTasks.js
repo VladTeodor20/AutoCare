@@ -3,7 +3,6 @@ import { pool } from "../db.js";
 import { parseId, valideazaInterventie } from "../validation.js";
 
 const router = Router();
-const DEMO_USER_ID = 1;
 
 const SELECT_TASK = `
   SELECT t.id, t.title, t.description, t.completed, t.categorie_id,
@@ -31,7 +30,7 @@ async function loadTask(req, res) {
     return null;
   }
 
-  const task = await getTask(id, DEMO_USER_ID);
+  const task = await getTask(id, req.user.id);
   if (!task) {
     res.status(404).json({ error: "Intervenția nu există" });
     return null;
@@ -42,7 +41,7 @@ async function loadTask(req, res) {
 router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_TASK} WHERE t.user_id = ? ORDER BY t.completed ASC, t.created_at DESC, t.id DESC`,
-    [DEMO_USER_ID],
+    [req.user.id],
   );
   res.json(rows.map(mapTask));
 });
@@ -63,14 +62,14 @@ router.post("/", async (req, res) => {
       (user_id, categorie_id, title, description, completed)
      VALUES (?, ?, ?, ?, ?)`,
     [
-      DEMO_USER_ID,
+      req.user.id,
       date.categorie_id,
       date.title,
       date.description,
       date.completed,
     ],
   );
-  res.status(201).json(await getTask(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getTask(result.insertId, req.user.id));
 });
 
 router.patch("/:id", async (req, res) => {
@@ -90,9 +89,9 @@ router.patch("/:id", async (req, res) => {
   const set = coloane.map((col) => `${col} = ?`).join(", ");
   await pool.query(
     `UPDATE maintenance_tasks SET ${set} WHERE id = ? AND user_id = ?`,
-    [...coloane.map((col) => date[col]), task.id, DEMO_USER_ID],
+    [...coloane.map((col) => date[col]), task.id, req.user.id],
   );
-  res.json(await getTask(task.id, DEMO_USER_ID));
+  res.json(await getTask(task.id, req.user.id));
 });
 
 router.delete("/:id", async (req, res) => {
@@ -101,7 +100,7 @@ router.delete("/:id", async (req, res) => {
 
   await pool.query(
     "DELETE FROM maintenance_tasks WHERE id = ? AND user_id = ?",
-    [task.id, DEMO_USER_ID],
+    [task.id, req.user.id],
   );
   res.status(204).end();
 });

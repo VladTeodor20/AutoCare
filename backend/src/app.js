@@ -1,22 +1,34 @@
 import express from "express";
 import cors from "cors";
+import authRouter from "./routes/auth.js";
 import maintenanceTasksRouter from "./routes/maintenanceTasks.js";
 import categoriiRouter from "./routes/categorii.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
-  }),
-);
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error("Origin CORS nepermis"));
+  },
+}));
 app.use(express.json());
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/maintenanceTasks", maintenanceTasksRouter);
+app.use("/auth", authRouter);
+app.use("/maintenanceTasks", requireAuth, maintenanceTasksRouter);
 app.use("/categorii", categoriiRouter);
 
 app.use((req, res) => {
